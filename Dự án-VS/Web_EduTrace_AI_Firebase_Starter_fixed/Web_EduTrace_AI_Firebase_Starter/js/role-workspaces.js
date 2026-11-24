@@ -16,6 +16,27 @@ import {
   getAllUsersList
 } from "./firebase-auth.js";
 import { escapeHtml } from "./escape-html.js";
+import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.19.0/firebase-app.js";
+import {
+  getFirestore,
+  doc,
+  setDoc,
+  collection,
+  onSnapshot
+} from "https://www.gstatic.com/firebasejs/12.19.0/firebase-firestore.js";
+import { firebaseConfig, firebaseConfigured } from "./firebase-config.js";
+
+// Khởi tạo kết nối Firebase Firestore cho Realtime Dispatch System
+let app = null;
+let db = null;
+if (firebaseConfigured) {
+  try {
+    app = getApps().length > 0 ? getApp() : initializeApp(firebaseConfig);
+    db = getFirestore(app);
+  } catch (err) {
+    console.warn("EduTrace AI Firebase Workspace initialization notice:", err);
+  }
+}
 
 // Global Role State
 let currentRoleUser = null;
@@ -201,6 +222,9 @@ export function initRoleWorkspaces() {
   initClinicalAssessmentModal();
   initRespondModalEvents();
 
+  // Khởi động đồng bộ dữ liệu ca test sàng lọc thời gian thực với Firestore
+  initClinicalTestsFirestoreSync();
+
   // Listen to Auth State
   subscribeAuth((user) => {
     currentRoleUser = user;
@@ -213,17 +237,29 @@ export function initRoleWorkspaces() {
 }
 
 // Clinical Test Questions Banks for 4 Branches (M-CHAT/CARS/DSM-5, Denver II, Vanderbilt, Sensory Profile)
+// === M-CHAT-R/F 20 câu chuẩn (nguồn: baitest.docx) ===
+// Câu trả lời nguy cơ: "Có" cho câu 2, 5, 12 | "Không" cho các câu còn lại
 const ASD_TEST_QUESTIONS = [
-  { id: 1, text: "Khi bạn gọi tên con, bé có quay đầu lại nhìn bạn không?", riskAnswer: "no", desc: "Chỉ dấu thính lực & chú ý xã hội (M-CHAT #10)" },
-  { id: 2, text: "Bé có dùng ngón trỏ để chỉ vào đồ vật nhằm thể hiện điều bé thích hoặc muốn chia sẻ không?", riskAnswer: "no", desc: "Chia sẻ chú ý Joint Attention (M-CHAT #7)" },
-  { id: 3, text: "Bé có nhìn thẳng vào mắt bạn khi bạn đang nói chuyện, cười đùa hoặc cho ăn không?", riskAnswer: "no", desc: "Tương tác mắt phi ngôn ngữ (DSM-5 Criterion A)" },
-  { id: 4, text: "Bé có chơi trò chơi giả vờ không? (Ví dụ: Giả vờ cho búp bê ăn, giả vờ uống nước từ cốc rỗng)", riskAnswer: "no", desc: "Trò chơi biểu tượng & trí tưởng tượng (M-CHAT #3)" },
-  { id: 5, text: "Bé có mang đồ vật, đồ chơi đến để khoe hoặc đưa cho ba mẹ xem không?", riskAnswer: "no", desc: "Giao tiếp xã hội chủ động (M-CHAT #9)" },
-  { id: 6, text: "Bé có các hành vi vận động lặp đi lặp lại như vỗ tay, lắc lư người, đi kiễng chân hoặc xoay vòng không?", riskAnswer: "yes", desc: "Hành vi rập khuôn Stimming (CARS & DSM-5 Criterion B)" },
-  { id: 7, text: "Bé có khăng khăng vào thói quen/lịch trình cố định và bùng nổ dữ dội khi có sự thay đổi nhỏ không?", riskAnswer: "yes", desc: "Tính bất biến & kháng cự thay đổi (DSM-5 Criterion B)" },
-  { id: 8, text: "Bé có phản ứng quá mức với tiếng ồn hàng ngày (bịt tai, khóc thét trước tiếng máy xay, máy sấy) không?", riskAnswer: "yes", desc: "Quá tải giác quan thính giác (M-CHAT #12)" },
-  { id: 9, text: "Bé có sở thích khác thường như nhìn chăm chú vào bánh xe quay, quạt quay hoặc xếp đồ vật thẳng hàng không?", riskAnswer: "yes", desc: "Sở thích cố định bất thường (CARS Mục 5)" },
-  { id: 10, text: "Nếu bạn quay đầu nhìn hoặc chỉ vào một đồ vật ở xa, bé có quay đầu nhìn theo hướng đó không?", riskAnswer: "no", desc: "Theo dõi hướng chú ý người lớn (M-CHAT #16)" }
+  { id: 1,  text: "Nếu bạn chỉ vào một vật gì đó ở phía bên kia của căn phòng, trẻ có nhìn theo không? (Ví dụ: nếu bạn chỉ vào một món đồ chơi hoặc một con vật, trẻ có nhìn vào món đồ chơi hoặc con vật đó không?)", riskAnswer: "no",  desc: "M-CHAT #1 – Theo dõi hướng chú ý" },
+  { id: 2,  text: "Bạn có bao giờ tự hỏi liệu con mình có bị điếc hay không?", riskAnswer: "yes", desc: "M-CHAT #2 – Nghi ngờ thính lực (câu chủ chốt)" },
+  { id: 3,  text: "Trẻ có chơi giả vờ không? (Ví dụ: giả vờ uống từ một chiếc cốc rỗng, giả vờ nói chuyện bằng điện thoại, hoặc giả vờ cho gấu bông/búp bê ăn?)", riskAnswer: "no",  desc: "M-CHAT #3 – Trò chơi biểu tượng" },
+  { id: 4,  text: "Trẻ có thích leo trèo lên các vật dụng không? (Ví dụ: đồ đạc, thiết bị sân chơi hoặc cầu thang?)", riskAnswer: "no",  desc: "M-CHAT #4 – Vận động thô & tương tác môi trường" },
+  { id: 5,  text: "Trẻ có thực hiện những cử động ngón tay bất thường gần mắt mình không? (Ví dụ: trẻ có vẫy ngón tay hoặc đưa tay lên trước mặt/gần mắt không?)", riskAnswer: "yes", desc: "M-CHAT #5 – Cử động ngón tay bất thường (câu chủ chốt)" },
+  { id: 6,  text: "Trẻ có dùng một ngón tay để chỉ ra rằng mình muốn một thứ gì đó hoặc để nhờ giúp đỡ không? (Ví dụ: chỉ vào một món đồ ăn hoặc đồ chơi ở xa tầm với?)", riskAnswer: "no",  desc: "M-CHAT #6 – Chỉ ngón tay yêu cầu" },
+  { id: 7,  text: "Trẻ có dùng một ngón tay để chỉ cho bạn xem một thứ gì đó thú vị không? (Ví dụ: chỉ vào một chiếc máy bay trên bầu trời hoặc một chiếc xe tải lớn trên đường?)", riskAnswer: "no",  desc: "M-CHAT #7 – Joint Attention / Chia sẻ chú ý" },
+  { id: 8,  text: "Trẻ có quan tâm đến những đứa trẻ khác không? (Ví dụ: trẻ có nhìn, mỉm cười hoặc tiến lại gần những trẻ khác không?)", riskAnswer: "no",  desc: "M-CHAT #8 – Tương tác xã hội bạn bè" },
+  { id: 9,  text: "Trẻ có mang đồ vật cho bạn xem hoặc chia sẻ với bạn không — không phải để nhờ giúp đỡ, mà chỉ để cho bạn cùng xem? (Ví dụ: mang lại cho bạn xem một bông hoa, một con thú nhồi bông hoặc một chiếc xe đồ chơi?)", riskAnswer: "no",  desc: "M-CHAT #9 – Chia sẻ xã hội chủ động" },
+  { id: 10, text: "Trẻ có phản ứng khi bạn gọi tên trẻ không? (Ví dụ: khi bạn gọi tên, trẻ có ngước nhìn, nói chuyện hoặc ê a, hay ngừng những gì đang làm không?)", riskAnswer: "no",  desc: "M-CHAT #10 – Phản ứng với tên" },
+  { id: 11, text: "Khi bạn mỉm cười với trẻ, trẻ có mỉm cười đáp lại không?", riskAnswer: "no",  desc: "M-CHAT #11 – Nụ cười đáp lại (xã hội hóa)" },
+  { id: 12, text: "Trẻ có bao giờ cảm thấy khó chịu với những tiếng ồn thông thường trong sinh hoạt hằng ngày không? (Ví dụ: trẻ có la hét hoặc khóc khi nghe tiếng máy hút bụi hoặc tiếng nhạc lớn không?)", riskAnswer: "yes", desc: "M-CHAT #12 – Quá tải giác quan thính giác (câu chủ chốt)" },
+  { id: 13, text: "Trẻ có biết đi chưa?", riskAnswer: "no",  desc: "M-CHAT #13 – Mốc vận động đi đứng" },
+  { id: 14, text: "Trẻ có nhìn thẳng vào mắt bạn khi bạn nói chuyện, chơi đùa hoặc thay đồ cho trẻ không?", riskAnswer: "no",  desc: "M-CHAT #14 – Giao tiếp mắt" },
+  { id: 15, text: "Trẻ có cố gắng bắt chước những gì bạn làm không? (Ví dụ: vẫy tay chào, vỗ tay hoặc bắt chước một âm thanh ngộ nghĩnh bạn tạo ra?)", riskAnswer: "no",  desc: "M-CHAT #15 – Bắt chước hành vi" },
+  { id: 16, text: "Nếu bạn quay đầu nhìn sang một thứ gì đó, trẻ có quay đầu nhìn theo để xem bạn đang nhìn gì không?", riskAnswer: "no",  desc: "M-CHAT #16 – Theo dõi hướng nhìn" },
+  { id: 17, text: "Trẻ có cố gắng làm cho bạn chú ý tới mình không? (Ví dụ: trẻ có nhìn bạn để được khen ngợi, hoặc nói \"Nhìn con này!\" / ê a để thu hút sự chú ý không?)", riskAnswer: "no",  desc: "M-CHAT #17 – Tìm kiếm sự chú ý xã hội" },
+  { id: 18, text: "Trẻ có hiểu khi bạn yêu cầu trẻ làm một việc gì đó không? (Ví dụ: nếu bạn không chỉ tay, bạn nói \"Đặt cốc lên ghế\" hoặc \"Lấy cho mẹ cái chăn\" thì trẻ có làm theo không?)", riskAnswer: "no",  desc: "M-CHAT #18 – Hiểu ngôn ngữ tiếp nhận" },
+  { id: 19, text: "Nếu có điều gì đó mới mẻ hoặc lạ lẫm xảy ra, trẻ có nhìn vào khuôn mặt bạn để xem phản ứng của bạn thế nào không? (Ví dụ: nếu trẻ nghe một tiếng động lạ hoặc thấy một món đồ chơi mới, trẻ có nhìn bạn không?)", riskAnswer: "no",  desc: "M-CHAT #19 – Tham chiếu xã hội" },
+  { id: 20, text: "Trẻ có thích các hoạt động vận động không? (Ví dụ: thích được đung đưa, nhún nhảy lên xuống trên đầu gối hoặc đu đưa qua lại?)", riskAnswer: "no",  desc: "M-CHAT #20 – Vận động tương tác xã hội" }
 ];
 
 const SPEECH_TEST_QUESTIONS = [
@@ -237,15 +273,28 @@ const SPEECH_TEST_QUESTIONS = [
   { id: 8, text: "Khi muốn thứ gì đó, bé có dùng lời nói hoặc chỉ tay thay vì chỉ khóc hoặc kéo tay người lớn không?", riskAnswer: "no", desc: "Kỹ năng khởi xướng giao tiếp nhu cầu (Denver II)" }
 ];
 
+// === NICHQ Vanderbilt 18 câu cốt lõi (nguồn: baitest.docx) ===
+// Thang điểm: 0=Không bao giờ, 1=Thỉnh thoảng, 2=Thường xuyên, 3=Rất thường xuyên
+// Ngưỡng nguy cơ: Giảm chú ý (câu 1–9): ≥6 câu đạt điểm ≥2 | Tăng động (câu 10–18): ≥6 câu đạt điểm ≥2
 const ADHD_TEST_QUESTIONS = [
-  { id: 1, text: "Bé có thường xuyên ngọ nguậy tay chân, vặn vẹo trên ghế hoặc khó ngồi yên một chỗ quá 3-5 phút không?", riskAnswer: "yes", desc: "Bồn chồn vận động (Vanderbilt Tiêu chí 1)" },
-  { id: 2, text: "Bé có thường rời khỏi chỗ ngồi trong những tình huống cần ngồi yên (giờ ăn cơm, giờ học) không?", riskAnswer: "yes", desc: "Khó duy trì vị trí (DSM-5 ADHD)" },
-  { id: 3, text: "Bé có chạy nhảy, leo trèo liên tục ở những nơi không phù hợp mà không ý thức được nguy hiểm không?", riskAnswer: "yes", desc: "Tăng động vận động thô (Vanderbilt Tiêu chí 3)" },
-  { id: 4, text: "Bé có nói quá nhiều, nói liên tục hoặc thường buột miệng nói chen ngang người khác không?", riskAnswer: "yes", desc: "Xung động ngôn ngữ (Vanderbilt Tiêu chí 6)" },
-  { id: 5, text: "Bé có gặp khó khăn lớn trong việc chờ đợi đến lượt khi chơi trò chơi hoặc xếp hàng không?", riskAnswer: "yes", desc: "Kém ức chế xung động (DSM-5 ADHD)" },
-  { id: 6, text: "Bé có rất dễ bị xao nhãng bởi bất kỳ tiếng động hay kích thích nhỏ nào xung quanh không?", riskAnswer: "yes", desc: "Giảm chú ý chọn lọc (Vanderbilt Tiêu chí 7)" },
-  { id: 7, text: "Bé có hay quên các hoạt động hàng ngày hoặc thường xuyên làm thất lạc đồ chơi, đồ dùng cá nhân không?", riskAnswer: "yes", desc: "Trí nhớ làm việc ngắn hạn (DSM-5 ADHD)" },
-  { id: 8, text: "Bé có khó khăn trong việc hoàn thành nhiệm vụ theo tuần tự (bỏ dở việc này nhảy sang việc khác) không?", riskAnswer: "yes", desc: "Chức năng điều hành Executive Function (Vanderbilt)" }
+  { id: 1,  text: "Không chú ý đến các chi tiết nhỏ hoặc mắc lỗi bất cẩn trong bài tập ở trường.", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #1 (Lỗi bất cẩn)", group: "inattention" },
+  { id: 2,  text: "Gặp khó khăn trong việc duy trì sự chú ý vào các nhiệm vụ hoặc hoạt động vui chơi.", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #2 (Khó duy trì chú ý)", group: "inattention" },
+  { id: 3,  text: "Có vẻ như không lắng nghe khi có người nói chuyện trực tiếp với trẻ.", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #3 (Không lắng nghe)", group: "inattention" },
+  { id: 4,  text: "Không làm theo hướng dẫn và không hoàn thành bài tập ở trường (không phải do hành vi chống đối hay không hiểu hướng dẫn).", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #4 (Không hoàn thành nhiệm vụ)", group: "inattention" },
+  { id: 5,  text: "Gặp khó khăn trong việc tổ chức, sắp xếp các công việc và hoạt động.", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #5 (Khó tổ chức công việc)", group: "inattention" },
+  { id: 6,  text: "Tránh né, không thích hoặc miễn cưỡng tham gia vào các công việc đòi hỏi sự nỗ lực tinh thần bền bỉ (ví dụ: làm bài tập về nhà).", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #6 (Né tránh nỗ lực tinh thần)", group: "inattention" },
+  { id: 7,  text: "Làm mất các đồ dùng cần thiết cho công việc hoặc hoạt động (ví dụ: đồ chơi, bài tập được giao, bút chì hoặc sách).", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #7 (Làm mất đồ dùng)", group: "inattention" },
+  { id: 8,  text: "Dễ bị phân tâm bởi các kích thích từ bên ngoài.", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #8 (Dễ phân tâm)", group: "inattention" },
+  { id: 9,  text: "Hay quên trong các hoạt động sinh hoạt hằng ngày.", riskAnswer: "yes", desc: "Vanderbilt – Giảm chú ý #9 (Hay quên)", group: "inattention" },
+  { id: 10, text: "Hay cựa quậy chân tay hoặc ngọ nguậy không yên trên ghế ngồi.", riskAnswer: "yes", desc: "Vanderbilt – Tăng động #10 (Bồn chồn vận động)", group: "hyperactivity" },
+  { id: 11, text: "Rời khỏi chỗ ngồi trong lớp học hoặc trong các tình huống khác mà lẽ ra phải ngồi yên.", riskAnswer: "yes", desc: "Vanderbilt – Tăng động #11 (Rời chỗ ngồi)", group: "hyperactivity" },
+  { id: 12, text: "Chạy nhảy hoặc leo trèo quá mức trong những tình huống không phù hợp.", riskAnswer: "yes", desc: "Vanderbilt – Tăng động #12 (Chạy nhảy quá mức)", group: "hyperactivity" },
+  { id: 13, text: "Gặp khó khăn khi chơi đùa hoặc tham gia các hoạt động giải trí một cách yên lặng.", riskAnswer: "yes", desc: "Vanderbilt – Tăng động #13 (Khó chơi yên lặng)", group: "hyperactivity" },
+  { id: 14, text: "Luôn trong trạng thái \"sẵn sàng hành động\" hoặc hành động như thể \"được gắn động cơ\".", riskAnswer: "yes", desc: "Vanderbilt – Tăng động #14 (Liên tục vận động)", group: "hyperactivity" },
+  { id: 15, text: "Nói quá nhiều.", riskAnswer: "yes", desc: "Vanderbilt – Tăng động #15 (Nói quá nhiều)", group: "hyperactivity" },
+  { id: 16, text: "Buột miệng trả lời trước khi người khác đặt xong câu hỏi.", riskAnswer: "yes", desc: "Vanderbilt – Bốc đồng #16 (Buột miệng trả lời)", group: "hyperactivity" },
+  { id: 17, text: "Gặp khó khăn trong việc chờ đợi đến lượt mình.", riskAnswer: "yes", desc: "Vanderbilt – Bốc đồng #17 (Khó chờ đến lượt)", group: "hyperactivity" },
+  { id: 18, text: "Ngắt lời hoặc xen ngang vào chuyện của người khác (ví dụ: chen vào cuộc trò chuyện hoặc trò chơi).", riskAnswer: "yes", desc: "Vanderbilt – Bốc đồng #18 (Ngắt lời)", group: "hyperactivity" }
 ];
 
 const SENSORY_TEST_QUESTIONS = [
@@ -1292,18 +1341,122 @@ const STORAGE_KEY_CLINICAL_TESTS = "edutrace_clinical_test_cases";
 let currentTestBranch = "speech";
 let userTestAnswers = {};
 let activeTestResultCaseId = null;
+let cachedClinicalTestCases = null;
+
+// === Dual-test flow state ===
+// dualTestMode: null | 'both'
+// dualTestStep: 1 (đang làm bài đầu) | 2 (đang làm bài thứ 2)
+// dualTestFirstAnswers / dualTestFirstScore: lưu kết quả bài 1 trước khi chuyển sang bài 2
+let dualTestMode = null;
+let dualTestStep = 1;
+let dualTestFirstAnswers = {};
+let dualTestFirstScore = 0;
+let dualTestFirstBranch = null;
+// childAgeMonths: tuổi bé tính theo tháng để routing tự động
+let childAgeMonths = null;
+
+function formatRelativeTime(isoOrDate) {
+  if (!isoOrDate) return "Vừa xong";
+  try {
+    const time = new Date(isoOrDate).getTime();
+    if (isNaN(time)) return "Vừa xong";
+    const diffMin = Math.floor((Date.now() - time) / 60000);
+    if (diffMin < 1) return "Vừa xong";
+    if (diffMin < 60) return `${diffMin} phút trước`;
+    const diffHours = Math.floor(diffMin / 60);
+    if (diffHours < 24) return `${diffHours} giờ trước`;
+    return new Date(time).toLocaleDateString("vi-VN");
+  } catch {
+    return "Vừa xong";
+  }
+}
 
 export function getClinicalTestCases() {
+  if (cachedClinicalTestCases && Array.isArray(cachedClinicalTestCases)) {
+    return cachedClinicalTestCases;
+  }
   try {
     const raw = localStorage.getItem(STORAGE_KEY_CLINICAL_TESTS);
-    return raw ? JSON.parse(raw) : INITIAL_CLINICAL_TEST_CASES;
+    cachedClinicalTestCases = raw ? JSON.parse(raw) : [...INITIAL_CLINICAL_TEST_CASES];
+    return cachedClinicalTestCases;
   } catch {
-    return INITIAL_CLINICAL_TEST_CASES;
+    cachedClinicalTestCases = [...INITIAL_CLINICAL_TEST_CASES];
+    return cachedClinicalTestCases;
   }
 }
 
 export function saveClinicalTestCases(cases) {
-  localStorage.setItem(STORAGE_KEY_CLINICAL_TESTS, JSON.stringify(cases));
+  cachedClinicalTestCases = cases;
+  try {
+    localStorage.setItem(STORAGE_KEY_CLINICAL_TESTS, JSON.stringify(cases));
+  } catch {}
+}
+
+let unsubscribeClinicalTests = null;
+
+export function initClinicalTestsFirestoreSync() {
+  if (!db) {
+    console.warn("Firestore chưa được cấu hình, dùng chế độ offline/localStorage cho ca test.");
+    return;
+  }
+
+  try {
+    const colRef = collection(db, "clinicalTestCases");
+    unsubscribeClinicalTests = onSnapshot(colRef, (snapshot) => {
+      if (snapshot.empty) {
+        // Nếu bộ sưu tập trên Firestore chưa có ca nào, đưa ca mẫu lên đám mây
+        INITIAL_CLINICAL_TEST_CASES.forEach(async (initCase) => {
+          try {
+            await setDoc(doc(db, "clinicalTestCases", initCase.id), initCase);
+          } catch (e) {
+            console.warn("Không thể seed ca mẫu lên Firestore:", e);
+          }
+        });
+        return;
+      }
+
+      const list = snapshot.docs.map((d) => ({ id: d.id, ...d.data() }));
+      list.sort((a, b) => new Date(b.createdAt || 0).getTime() - new Date(a.createdAt || 0).getTime());
+      list.forEach((item) => {
+        item.createdTimeFormatted = formatRelativeTime(item.createdAt);
+      });
+
+      cachedClinicalTestCases = list;
+      saveClinicalTestCases(list);
+
+      // Cập nhật giao diện Hàng đợi Bác sĩ & Phòng khám
+      renderClinicalTestQueues();
+
+      // Cập nhật giao diện Phụ huynh nếu đang mở modal
+      const activeCaseId = activeTestResultCaseId || localStorage.getItem("edutrace_last_submitted_test_id");
+      const modal = document.getElementById("clinicalAssessmentModal");
+      if (modal && modal.classList.contains("active") && activeCaseId) {
+        renderParentTestResultView(activeCaseId);
+        const currentCase = list.find((c) => c.id === activeCaseId);
+        if (currentCase && currentCase.status === "responded") {
+          const pinned = document.getElementById("firstResponderPinnedContainer");
+          if (pinned && pinned.textContent.includes("Đang Chờ Bác Sĩ")) {
+            if (typeof window.showToast === "function") {
+              window.showToast(`🎉 Bác sĩ ${currentCase.respondedBy?.responderName || "chuyên khoa"} vừa gửi phản hồi cho bé ${currentCase.childName}!`);
+            }
+          }
+        }
+      }
+
+      // Kiểm tra thông báo phụ huynh
+      checkAndShowParentNotification();
+
+      if (typeof window.renderUserBookingsList === "function") {
+        window.renderUserBookingsList();
+      }
+
+      window.dispatchEvent(new CustomEvent("edutrace:clinical-tests-updated", { detail: list }));
+    }, (error) => {
+      console.warn("Lỗi Firestore listener clinicalTestCases:", error);
+    });
+  } catch (err) {
+    console.error("Lỗi thiết lập Firestore listener clinicalTestCases:", err);
+  }
 }
 
 export function getPartnerClinics() {
@@ -1396,12 +1549,39 @@ export function initClinicalAssessmentModal() {
 
 /**
  * Mở modal làm bài test chuẩn y khoa theo đúng nhánh bệnh
- * @param {'asd' | 'speech' | 'adhd' | 'sensory'} branch Nhánh bệnh đã xác định
+ * Hỗ trợ:
+ *  - Routing theo độ tuổi: 16–30 tháng → ưu tiên ASD (M-CHAT) | >30 tháng → ưu tiên ADHD
+ *  - Chế độ làm cả 2 bài lần lượt (dualTestMode='both')
+ * @param {'asd' | 'speech' | 'adhd' | 'sensory' | 'both'} branch Nhánh bệnh hoặc 'both'
  * @param {Object} initialData Thông tin ban đầu (tên bé, tuổi)
  */
 export function openClinicalTestModal(branch = "speech", initialData = {}) {
   const modal = document.getElementById("clinicalAssessmentModal");
   if (!modal) return;
+
+  // Phân tích tuổi từ input hoặc initialData để routing
+  const ageInput = document.getElementById("testChildAge");
+  const ageRaw = initialData.childAge || (ageInput ? ageInput.value : "") || "";
+  const ageMatch = ageRaw.match(/(\d+)/);
+  const ageNum = ageMatch ? parseInt(ageMatch[1]) : null;
+  // Nếu số <= 36 thì coi là tháng, nếu lớn hơn hoặc có chữ "tuổi" thì nhân 12
+  const isTuoi = /tuổi/i.test(ageRaw);
+  childAgeMonths = ageNum ? (isTuoi ? ageNum * 12 : ageNum) : null;
+
+  // Xác định nhánh đầu tiên dựa vào routing tuổi khi branch = 'both' hoặc chưa xác định
+  if (branch === "both") {
+    dualTestMode = "both";
+    dualTestStep = 1;
+    dualTestFirstAnswers = {};
+    dualTestFirstScore = 0;
+    // 16–30 tháng: ASD trước | >30 tháng: ADHD trước
+    dualTestFirstBranch = (childAgeMonths !== null && childAgeMonths <= 30) ? "asd" : "adhd";
+    branch = dualTestFirstBranch;
+  } else {
+    dualTestMode = null;
+    dualTestStep = 1;
+    dualTestFirstBranch = null;
+  }
 
   currentTestBranch = branch;
   userTestAnswers = {};
@@ -1411,34 +1591,15 @@ export function openClinicalTestModal(branch = "speech", initialData = {}) {
   const subtitleEl = document.getElementById("testModalSubtitle");
   const container = document.getElementById("testQuestionsContainer");
 
-  let questions = SPEECH_TEST_QUESTIONS;
-  let branchName = "Mốc Ngôn Ngữ & Vận Động Denver II (Chậm Nói)";
-  let badgeColor = "#0284c7";
-  let badgeBg = "rgba(2, 132, 199, 0.15)";
-  let subtitle = "Dựa trên tài liệu Denver II • Đối soát vốn từ, phát âm và giao tiếp mắt";
+  const { questions, branchName, badgeColor, badgeBg, subtitle } = getBranchMeta(branch);
 
-  if (branch === "asd") {
-    questions = ASD_TEST_QUESTIONS;
-    branchName = "Lượng Giá Sàng Lọc Phổ Tự Kỷ (M-CHAT-R/F, CARS & DSM-5)";
-    badgeColor = "#8b5cf6";
-    badgeBg = "rgba(139, 92, 246, 0.15)";
-    subtitle = "Dựa trên thang đo M-CHAT-R/F, tiêu chuẩn DSM-5 & CARS • Đánh giá tương tác mắt & stimming";
-  } else if (branch === "adhd") {
-    questions = ADHD_TEST_QUESTIONS;
-    branchName = "Đánh Giá Hành Vi NICHQ Vanderbilt & DSM-5 ADHD";
-    badgeColor = "#ea580c";
-    badgeBg = "rgba(234, 88, 12, 0.15)";
-    subtitle = "Dựa trên thang Vanderbilt & DSM-5 • Đánh giá giảm chú ý, tăng động & xung động";
-  } else if (branch === "sensory") {
-    questions = SENSORY_TEST_QUESTIONS;
-    branchName = "Hồ Sơ Điều Hòa Giác Quan Dunn Sensory Profile";
-    badgeColor = "#059669";
-    badgeBg = "rgba(5, 150, 105, 0.15)";
-    subtitle = "Dựa trên hồ sơ Dunn Sensory Profile • Đo lường quá tải xúc giác, thính giác & tiền đình";
-  }
+  // Thêm chỉ báo bước nếu đang ở chế độ 2 bài
+  const stepBadge = dualTestMode === "both"
+    ? `<span style="display:inline-block;margin-left:8px;background:#fef3c7;color:#b45309;font-size:0.72rem;padding:2px 10px;border-radius:99px;font-weight:700;">Phần ${dualTestStep}/2</span>`
+    : "";
 
   if (badgeEl) {
-    badgeEl.textContent = `📋 ${branchName}`;
+    badgeEl.innerHTML = `📋 ${branchName}${stepBadge}`;
     badgeEl.style.color = badgeColor;
     badgeEl.style.background = badgeBg;
   }
@@ -1447,7 +1608,6 @@ export function openClinicalTestModal(branch = "speech", initialData = {}) {
 
   // Prefill thông tin bệnh nhi
   const childInput = document.getElementById("testChildName");
-  const ageInput = document.getElementById("testChildAge");
   if (childInput && initialData.childName) childInput.value = initialData.childName;
   if (ageInput && initialData.childAge) ageInput.value = initialData.childAge;
 
@@ -1470,22 +1630,29 @@ export function openClinicalTestModal(branch = "speech", initialData = {}) {
       )
       .join("");
 
-    // Setup click listener cho từng câu hỏi
+    // Setup click listener
     container.querySelectorAll(".btn-test-opt").forEach((btn) => {
       btn.onclick = () => {
         const qid = btn.dataset.qid;
         const ans = btn.dataset.ans;
         userTestAnswers[qid] = ans;
-
         const parent = btn.parentElement;
         parent.querySelectorAll(".btn-test-opt").forEach((b) => b.classList.remove("active-yes", "active-no"));
-
         if (ans === "yes") btn.classList.add("active-yes");
         else btn.classList.add("active-no");
-
         recalculateLiveTestScore(questions);
       };
     });
+  }
+
+  // Nút Submit: đổi nhãn khi đang ở bước 1 của chế độ 2 bài
+  const btnSubmit = document.getElementById("btnSubmitClinicalTest");
+  if (btnSubmit) {
+    if (dualTestMode === "both" && dualTestStep === 1) {
+      btnSubmit.innerHTML = `<span>✅ Tiếp Tục Bài Test Thứ 2 ➔</span>`;
+    } else {
+      btnSubmit.innerHTML = `<span>📤 Gửi Kết Quả Cho Bác Sĩ &amp; Phòng Khám Tiếp Nhận Ngay</span>`;
+    }
   }
 
   // Chuyển về màn hình điền câu hỏi
@@ -1494,6 +1661,36 @@ export function openClinicalTestModal(branch = "speech", initialData = {}) {
 
   recalculateLiveTestScore(questions);
   modal.classList.add("active");
+}
+
+/**
+ * Lấy metadata hiển thị theo nhánh
+ */
+function getBranchMeta(branch) {
+  if (branch === "asd") return {
+    questions: ASD_TEST_QUESTIONS,
+    branchName: "Sàng Lọc Phổ Tự Kỷ – M-CHAT-R/F (20 câu)",
+    badgeColor: "#8b5cf6", badgeBg: "rgba(139,92,246,0.15)",
+    subtitle: "Dựa trên M-CHAT-R/F chuẩn quốc tế (16–30 tháng) • Đánh giá tương tác mắt, Joint Attention & hành vi rập khuôn"
+  };
+  if (branch === "adhd") return {
+    questions: ADHD_TEST_QUESTIONS,
+    branchName: "Sàng Lọc ADHD – NICHQ Vanderbilt (18 câu)",
+    badgeColor: "#ea580c", badgeBg: "rgba(234,88,12,0.15)",
+    subtitle: "Dựa trên thang Vanderbilt & DSM-5 • Đánh giá giảm chú ý, tăng động & xung động (9+9 câu cốt lõi)"
+  };
+  if (branch === "sensory") return {
+    questions: SENSORY_TEST_QUESTIONS,
+    branchName: "Hồ Sơ Điều Hòa Giác Quan – Dunn Sensory Profile",
+    badgeColor: "#059669", badgeBg: "rgba(5,150,105,0.15)",
+    subtitle: "Dựa trên Dunn Sensory Profile • Đo lường quá tải xúc giác, thính giác & tiền đình"
+  };
+  return {
+    questions: SPEECH_TEST_QUESTIONS,
+    branchName: "Mốc Ngôn Ngữ & Vận Động – Denver II",
+    badgeColor: "#0284c7", badgeBg: "rgba(2,132,199,0.15)",
+    subtitle: "Dựa trên Denver II • Đối soát vốn từ, phát âm và giao tiếp mắt"
+  };
 }
 
 /**
@@ -1542,7 +1739,10 @@ function recalculateLiveTestScore(questions) {
 }
 
 /**
- * Xử lý khi phụ huynh bấm nút Gửi Kết Quả Cho Bác Sĩ & Phòng Khám
+ * Xử lý khi phụ huynh bấm nút Gửi / Tiếp tục bài test thứ 2
+ * Hỗ trợ:
+ *  - Chế độ 1 bài: gửi kết quả ngay
+ *  - Chế độ 2 bài (dualTestMode='both'): bước 1 → lưu tạm, bước 2 → tổng hợp & gửi
  */
 function handleClinicalTestSubmit() {
   const childName = (document.getElementById("testChildName")?.value || "Bé").trim();
@@ -1550,49 +1750,179 @@ function handleClinicalTestSubmit() {
   const parentName = (document.getElementById("testParentName")?.value || "Phụ huynh").trim();
   const parentPhone = (document.getElementById("testParentPhone")?.value || "").trim();
 
-  let questions = SPEECH_TEST_QUESTIONS;
-  let branchTitle = "Mốc Ngôn Ngữ & Vận Động Denver II (Chậm Nói)";
-  if (currentTestBranch === "asd") {
-    questions = ASD_TEST_QUESTIONS;
-    branchTitle = "Lượng Giá Phổ Tự Kỷ (M-CHAT-R/F, CARS & DSM-5)";
-  } else if (currentTestBranch === "adhd") {
-    questions = ADHD_TEST_QUESTIONS;
-    branchTitle = "Đánh Giá Hành Vi NICHQ Vanderbilt & DSM-5 ADHD";
-  } else if (currentTestBranch === "sensory") {
-    questions = SENSORY_TEST_QUESTIONS;
-    branchTitle = "Hồ Sơ Điều Hòa Giác Quan Dunn Sensory Profile";
-  }
+  const { questions, branchName: branchTitle } = getBranchMeta(currentTestBranch);
 
+  // Tính điểm bài hiện tại
   let score = 0;
   questions.forEach((q) => {
     if (userTestAnswers[q.id] === q.riskAnswer) score++;
   });
-
   const total = questions.length;
-  const ratio = score / total;
-  let riskLevel = "Nguy cơ Thấp (Low Risk)";
-  if (ratio >= 0.6) riskLevel = "Nguy cơ Cao (High Risk)";
-  else if (ratio >= 0.3) riskLevel = "Nguy cơ Trung Bình (Medium Risk)";
+
+  // === Chế độ 2 bài – bước 1: lưu tạm rồi mở bài 2 ===
+  if (dualTestMode === "both" && dualTestStep === 1) {
+    dualTestFirstAnswers = { ...userTestAnswers };
+    dualTestFirstScore = score;
+    dualTestStep = 2;
+
+    // Xác định bài thứ 2 (ngược lại bài đầu)
+    const secondBranch = (dualTestFirstBranch === "asd") ? "adhd" : "asd";
+
+    if (typeof window.showToast === "function") {
+      window.showToast(`✅ Xong Phần 1 (${branchTitle})! Tiếp tục Phần 2 nhé ba mẹ 💪`);
+    }
+
+    // Reset và mở bài 2 (giữ dualTestMode, tăng step)
+    currentTestBranch = secondBranch;
+    userTestAnswers = {};
+
+    const badgeEl = document.getElementById("testModalBadge");
+    const titleEl = document.getElementById("testModalTitle");
+    const subtitleEl = document.getElementById("testModalSubtitle");
+    const container = document.getElementById("testQuestionsContainer");
+    const { questions: q2, branchName: bn2, badgeColor: bc2, badgeBg: bg2, subtitle: st2 } = getBranchMeta(secondBranch);
+
+    if (badgeEl) {
+      badgeEl.innerHTML = `📋 ${bn2}<span style="display:inline-block;margin-left:8px;background:#fef3c7;color:#b45309;font-size:0.72rem;padding:2px 10px;border-radius:99px;font-weight:700;">Phần 2/2</span>`;
+      badgeEl.style.color = bc2;
+      badgeEl.style.background = bg2;
+    }
+    if (titleEl) titleEl.textContent = bn2;
+    if (subtitleEl) subtitleEl.textContent = st2;
+
+    if (container) {
+      container.innerHTML = q2.map((q) => `
+        <div class="test-q-card" id="testQCard_${q.id}">
+          <div class="test-q-label">
+            <strong>#${q.id}.</strong> ${q.text}
+            <div style="font-size: 0.73rem; color: #64748b; margin-top: 2px;"><em>Tiêu chí y khoa: ${q.desc}</em></div>
+          </div>
+          <div class="test-q-options">
+            <button type="button" class="btn-test-opt" data-qid="${q.id}" data-ans="yes">Có</button>
+            <button type="button" class="btn-test-opt" data-qid="${q.id}" data-ans="no">Không</button>
+          </div>
+        </div>
+      `).join("");
+      container.querySelectorAll(".btn-test-opt").forEach((btn) => {
+        btn.onclick = () => {
+          const qid = btn.dataset.qid;
+          const ans = btn.dataset.ans;
+          userTestAnswers[qid] = ans;
+          const parent = btn.parentElement;
+          parent.querySelectorAll(".btn-test-opt").forEach((b) => b.classList.remove("active-yes", "active-no"));
+          if (ans === "yes") btn.classList.add("active-yes");
+          else btn.classList.add("active-no");
+          recalculateLiveTestScore(q2);
+        };
+      });
+    }
+
+    const btnSubmit = document.getElementById("btnSubmitClinicalTest");
+    if (btnSubmit) btnSubmit.innerHTML = `<span>📤 Gửi Kết Quả Cho Bác Sĩ &amp; Phòng Khám Tiếp Nhận Ngay</span>`;
+
+    recalculateLiveTestScore(q2);
+    return; // Chờ người dùng làm bài 2
+  }
+
+  // === Tổng hợp điểm (1 bài hoặc bài 2 của chế độ dual) ===
+  let scoreAsd = 0, maxAsd = 0, scoreAdhd = 0, maxAdhd = 0;
+  let finalBranchTitle = branchTitle;
+  let finalBranch = currentTestBranch;
+  let combinedAnswers = { ...userTestAnswers };
+  let riskLevel, riskClass;
+
+  if (dualTestMode === "both") {
+    // Gộp cả 2 bài
+    const asdBranch = dualTestFirstBranch === "asd" ? dualTestFirstBranch : currentTestBranch;
+    const adhdBranch = dualTestFirstBranch === "adhd" ? dualTestFirstBranch : currentTestBranch;
+
+    if (dualTestFirstBranch === "asd") {
+      scoreAsd = dualTestFirstScore; maxAsd = ASD_TEST_QUESTIONS.length;
+      scoreAdhd = score; maxAdhd = total;
+    } else {
+      scoreAdhd = dualTestFirstScore; maxAdhd = ADHD_TEST_QUESTIONS.length;
+      scoreAsd = score; maxAsd = total;
+    }
+
+    const ratioAsd = maxAsd > 0 ? scoreAsd / maxAsd : 0;
+    const ratioAdhd = maxAdhd > 0 ? scoreAdhd / maxAdhd : 0;
+    const asdHigh = ratioAsd >= 0.3;  // M-CHAT: nguy cơ từ 3/20 trở lên
+    const adhdHigh = ratioAdhd >= 0.5; // Vanderbilt: ≥9/18
+
+    // Quy tắc tổng hợp
+    if ((asdHigh && adhdHigh) || (Math.abs(ratioAsd - ratioAdhd) < 0.15 && (asdHigh || adhdHigh))) {
+      riskLevel = "Nghi ngờ chồng lấn / có thể mắc cả hai";
+      riskClass = "high";
+      finalBranchTitle = "Sàng Lọc Kép: M-CHAT + Vanderbilt – Nghi ngờ chồng lấn ASD & ADHD";
+      finalBranch = "both";
+    } else if (asdHigh) {
+      riskLevel = ratioAsd >= 0.4 ? "Nguy cơ Cao ASD (Cần lượng giá chuyên khoa)" : "Nguy cơ Trung Bình ASD (Cần can thiệp sớm)";
+      riskClass = ratioAsd >= 0.4 ? "high" : "medium";
+      finalBranchTitle = "Sàng Lọc Kép – Nổi bật phía ASD (M-CHAT)";
+      finalBranch = "asd";
+    } else if (adhdHigh) {
+      riskLevel = ratioAdhd >= 0.6 ? "Nguy cơ Cao ADHD (Cần lượng giá chuyên khoa)" : "Nguy cơ Trung Bình ADHD (Cần can thiệp sớm)";
+      riskClass = ratioAdhd >= 0.6 ? "high" : "medium";
+      finalBranchTitle = "Sàng Lọc Kép – Nổi bật phía ADHD (Vanderbilt)";
+      finalBranch = "adhd";
+    } else {
+      riskLevel = "Nguy cơ Thấp – Cả hai bài đều trong ngưỡng an toàn";
+      riskClass = "low";
+    }
+
+    combinedAnswers = { ...dualTestFirstAnswers, ...userTestAnswers };
+  } else {
+    // 1 bài
+    const ratio = total > 0 ? score / total : 0;
+    if (currentTestBranch === "asd") {
+      // M-CHAT: ngưỡng: 0–2 Thấp, 3–7 Trung bình, ≥8 Cao
+      if (score >= 8) { riskLevel = "Nguy cơ Cao (High Risk)"; riskClass = "high"; }
+      else if (score >= 3) { riskLevel = "Nguy cơ Trung Bình (Medium Risk)"; riskClass = "medium"; }
+      else { riskLevel = "Nguy cơ Thấp (Low Risk)"; riskClass = "low"; }
+    } else {
+      if (ratio >= 0.6) { riskLevel = "Nguy cơ Cao (High Risk)"; riskClass = "high"; }
+      else if (ratio >= 0.3) { riskLevel = "Nguy cơ Trung Bình (Medium Risk)"; riskClass = "medium"; }
+      else { riskLevel = "Nguy cơ Thấp (Low Risk)"; riskClass = "low"; }
+    }
+    scoreAsd = currentTestBranch === "asd" ? score : 0;
+    maxAsd = currentTestBranch === "asd" ? total : 0;
+    scoreAdhd = currentTestBranch === "adhd" ? score : 0;
+    maxAdhd = currentTestBranch === "adhd" ? total : 0;
+  }
 
   // Tạo đối tượng ca test lâm sàng mới
   const newCase = {
     id: "case-test-" + Date.now(),
-    childName: childName,
-    childAge: childAge,
-    parentName: parentName,
+    childName,
+    childAge,
+    parentName,
     parentPhone: parentPhone || "09xx xxx xxx",
     parentEmail: currentRoleUser?.email || null,
-    branch: currentTestBranch,
-    branchTitle: branchTitle,
-    score: score,
-    maxScore: total,
-    riskLevel: riskLevel,
+    branch: finalBranch,
+    branchTitle: finalBranchTitle,
+    dualTestMode: dualTestMode || null,
+    score: dualTestMode === "both" ? (scoreAsd + scoreAdhd) : score,
+    maxScore: dualTestMode === "both" ? (maxAsd + maxAdhd) : total,
+    scoreAsd: dualTestMode === "both" ? scoreAsd : (currentTestBranch === "asd" ? score : null),
+    maxAsd: dualTestMode === "both" ? maxAsd : (currentTestBranch === "asd" ? total : null),
+    scoreAdhd: dualTestMode === "both" ? scoreAdhd : (currentTestBranch === "adhd" ? score : null),
+    maxAdhd: dualTestMode === "both" ? maxAdhd : (currentTestBranch === "adhd" ? total : null),
+    riskLevel,
+    riskClass,
+    disclaimer: "Kết quả chỉ là sàng lọc hỗ trợ, không thay thế chẩn đoán của bác sĩ.",
     createdAt: new Date().toISOString(),
     createdTimeFormatted: "Vừa xong",
     status: "pending_review",
     respondedBy: null,
-    answers: { ...userTestAnswers }
+    answers: combinedAnswers
   };
+
+  // Reset dual-test state
+  dualTestMode = null;
+  dualTestStep = 1;
+  dualTestFirstAnswers = {};
+  dualTestFirstScore = 0;
+  dualTestFirstBranch = null;
 
   const cases = getClinicalTestCases();
   cases.unshift(newCase);
@@ -1602,6 +1932,17 @@ function handleClinicalTestSubmit() {
   try {
     localStorage.setItem("edutrace_last_submitted_test_id", newCase.id);
   } catch {}
+
+  // Lưu trực tiếp vào collection Firestore "clinicalTestCases" trên đám mây
+  if (db) {
+    setDoc(doc(db, "clinicalTestCases", newCase.id), newCase)
+      .then(() => {
+        console.log("Đã đồng bộ ca test lên Firestore đám mây:", newCase.id);
+      })
+      .catch((err) => {
+        console.error("Lỗi đồng bộ ca test lên Firestore:", err);
+      });
+  }
 
   // Phát sóng sự kiện cho toàn bộ hệ thống
   window.dispatchEvent(new CustomEvent("edutrace:new-test-case-submitted", { detail: newCase }));
@@ -1632,9 +1973,33 @@ export function renderParentTestResultView(caseId) {
   // 1. Tóm tắt kết quả
   const summaryBox = document.getElementById("testResultSummaryBox");
   if (summaryBox) {
-    let riskClass = "low";
-    if (c.riskLevel.includes("Cao")) riskClass = "high";
-    else if (c.riskLevel.includes("Trung Bình")) riskClass = "medium";
+    let riskClass = c.riskClass || "low";
+    if (!c.riskClass) {
+      if (c.riskLevel.includes("chồng lấn")) riskClass = "high";
+      else if (c.riskLevel.includes("Cao")) riskClass = "high";
+      else if (c.riskLevel.includes("Trung Bình")) riskClass = "medium";
+    }
+
+    // Hiển thị điểm dual hoặc đơn
+    let scoreHtml = `<div style="font-size: 1.2rem; font-weight: 800; color: #0f172a;">${c.score}/${c.maxScore} điểm</div>`;
+    if (c.dualTestMode === "both" && c.scoreAsd !== null && c.scoreAdhd !== null) {
+      scoreHtml = `
+        <div style="font-size: 0.85rem; color: #0f172a; font-weight: 700;">
+          🧩 ASD (M-CHAT): <span style="color:#8b5cf6;">${c.scoreAsd}/${c.maxAsd}</span> &nbsp;|&nbsp;
+          ⚡ ADHD (Vanderbilt): <span style="color:#ea580c;">${c.scoreAdhd}/${c.maxAdhd}</span>
+        </div>`;
+    }
+
+    // Label chồng lấn nổi bật
+    const isOverlap = c.riskLevel.includes("chồng lấn");
+    const overlapBanner = isOverlap ? `
+      <div style="background:#fef3c7;border:1.5px solid #f59e0b;border-radius:10px;padding:10px 14px;margin:10px 0;display:flex;align-items:center;gap:10px;">
+        <span style="font-size:1.5rem;">⚠️</span>
+        <div>
+          <strong style="color:#b45309;">Nghi ngờ chồng lấn / có thể mắc cả hai</strong>
+          <div style="font-size:0.78rem;color:#78350f;margin-top:2px;">Cả hai chỉ số ASD & ADHD đều cao hoặc gần nhau. Cần bác sĩ chuyên khoa đánh giá phân biệt trực tiếp.</div>
+        </div>
+      </div>` : "";
 
     summaryBox.innerHTML = `
       <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 10px; margin-bottom: 8px;">
@@ -1643,12 +2008,16 @@ export function renderParentTestResultView(caseId) {
           <span style="font-size: 0.8rem; color: #64748b;">${c.branchTitle} • Thời gian nộp: ${c.createdTimeFormatted}</span>
         </div>
         <div style="text-align: right;">
-          <div style="font-size: 1.2rem; font-weight: 800; color: #0f172a;">${c.score}/${c.maxScore} điểm</div>
+          ${scoreHtml}
           <span class="test-risk-badge ${riskClass}">${c.riskLevel}</span>
         </div>
       </div>
+      ${overlapBanner}
       <div style="font-size: 0.82rem; color: #334155; line-height: 1.5; background: #ffffff; padding: 10px 14px; border-radius: 8px; border-left: 3px solid #2563eb;">
         <strong>Chỉ dẫn y khoa đối soát tài liệu:</strong> Dựa trên các tiêu chí chuẩn hóa, bé có ${c.score} dấu hiệu cần lưu ý. Mọi phân tích hoàn toàn bám sát tài liệu y khoa chính thức, không tự suy đoán.
+      </div>
+      <div style="margin-top:10px;font-size:0.78rem;color:#64748b;background:#f8fafc;border-radius:8px;padding:8px 12px;border-left:3px solid #94a3b8;">
+        ⚠️ <em>${c.disclaimer || "Kết quả chỉ là sàng lọc hỗ trợ, không thay thế chẩn đoán của bác sĩ."}</em>
       </div>
     `;
   }
@@ -1934,6 +2303,17 @@ function initRespondModalEvents() {
 
     saveClinicalTestCases(cases);
     modal.classList.remove("active");
+
+    // Lưu phản hồi bác sĩ trực tiếp vào Firestore đám mây
+    if (db) {
+      setDoc(doc(db, "clinicalTestCases", c.id), c, { merge: true })
+        .then(() => {
+          console.log("Đã cập nhật phản hồi bác sĩ lên Firestore đám mây:", c.id);
+        })
+        .catch((err) => {
+          console.error("Lỗi cập nhật phản hồi lên Firestore:", err);
+        });
+    }
 
     // Phát sóng sự kiện đã có người nhận phản hồi sớm nhất
     window.dispatchEvent(new CustomEvent("edutrace:test-case-responded", { detail: c }));

@@ -187,6 +187,12 @@ service cloud.firestore {
         && request.resource.data.status in ['pending', 'contacted', 'confirmed']);
       allow delete: if isAdmin();
     }
+    match /clinicalTestCases/{caseId} {
+      allow read: if true;
+      allow create: if request.resource.data.status in ['pending_review', 'responded'];
+      allow update: if request.resource.data.status in ['pending_review', 'responded'] || isAdmin();
+      allow delete: if isAdmin();
+    }
     match /{document=**} { allow read, write: if false; }
   }
 }

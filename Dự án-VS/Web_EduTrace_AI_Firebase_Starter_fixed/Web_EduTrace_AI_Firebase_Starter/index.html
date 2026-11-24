@@ -2670,12 +2670,24 @@
 
         <!-- Mandatory Disclaimer -->
         <div class="ai-mandatory-disclaimer-badge">
-          ⚠️ chat box Ai chỉ là công cụ hỗ trợ và có thể mắc sai sót
+          ⚠️ Kết quả chỉ là sàng lọc hỗ trợ, không thay thế chẩn đoán của bác sĩ.
         </div>
 
-        <button type="button" class="btn-submit-clinical-test" id="btnSubmitClinicalTest">
-          <span>📤 Gửi Kết Quả Cho Bác Sĩ &amp; Phòng Khám Tiếp Nhận Ngay</span>
-        </button>
+        <!-- Age-based routing hint -->
+        <div id="testAgeRoutingHint" style="font-size:0.76rem;color:#6366f1;background:#eef2ff;border-radius:8px;padding:7px 12px;margin-bottom:10px;display:none;">
+          💡 <span id="testAgeRoutingText"></span>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-submit-clinical-test" id="btnSubmitClinicalTest" style="flex:1;">
+            <span>📤 Gửi Kết Quả Cho Bác Sĩ &amp; Phòng Khám Tiếp Nhận Ngay</span>
+          </button>
+          <button type="button" class="btn-submit-clinical-test" id="btnDoBothTests"
+            style="flex:0 0 auto;background:linear-gradient(135deg,#8b5cf6,#ea580c);font-size:0.84rem;"
+            onclick="window.openClinicalTestModal('both')">
+            🔁 Làm Cả 2 Bài Test
+          </button>
+        </div>
       </div>
 
       <!-- VIEW 2: KẾT QUẢ SÀNG LỌC & ĐIỀU HƯỚNG BÁC SĨ PHẢN HỒI SỚM NHẤT -->

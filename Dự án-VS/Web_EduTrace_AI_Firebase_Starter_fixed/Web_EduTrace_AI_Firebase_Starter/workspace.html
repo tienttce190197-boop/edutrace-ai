@@ -8,35 +8,29 @@
   <link rel="stylesheet" href="roles.css">
   <style>
     .workspace-top-bar {
-      background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
-      color: #fff;
-      padding: 12px 24px;
-      border-bottom: 1px solid rgba(255,255,255,0.1);
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.15);
+      background: rgba(255, 255, 255, 0.98);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      color: #0f2942;
+      padding: 10px 24px;
+      border-bottom: 1px solid rgba(13, 148, 136, 0.15);
+      box-shadow: 0 4px 20px rgba(13, 148, 136, 0.05);
       position: sticky;
       top: 0;
       z-index: 100;
+      font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
     }
     .workspace-brand {
       display: flex;
       align-items: center;
       gap: 12px;
       text-decoration: none;
-      color: #fff;
+      color: #0f2942;
     }
     .workspace-brand strong {
-      font-size: 1.15rem;
-      letter-spacing: -0.01em;
-    }
-    .workspace-brand-badge {
-      background: rgba(56, 189, 248, 0.15);
-      color: #38bdf8;
-      border: 1px solid rgba(56, 189, 248, 0.3);
-      padding: 2px 10px;
-      border-radius: 9999px;
-      font-size: 0.75rem;
-      font-weight: 700;
-      text-transform: uppercase;
+      font-size: 1.2rem;
+      letter-spacing: -0.02em;
+      color: #0f2942;
     }
     .workspace-actions {
       display: flex;
@@ -44,13 +38,13 @@
       gap: 10px;
     }
     .btn-ws-nav {
-      background: transparent;
-      border: 1px solid #475569;
-      color: #cbd5e1;
-      padding: 6px 14px;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 600;
+      background: #f0fdfa;
+      border: 1.5px solid #d9ebe7;
+      color: #0f766e;
+      padding: 7px 15px;
+      border-radius: 10px;
+      font-size: 0.84rem;
+      font-weight: 700;
       text-decoration: none;
       cursor: pointer;
       display: inline-flex;
@@ -59,81 +53,74 @@
       transition: all 0.2s ease;
     }
     .btn-ws-nav:hover {
-      background: #1e293b;
-      color: #fff;
-      border-color: #94a3b8;
+      background: #e6f7f3;
+      color: #0d9488;
+      border-color: #0d9488;
     }
-    .btn-ws-home-btn {
-      background: #2563eb !important;
+    .btn-ws-backhome {
+      background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%) !important;
       color: #ffffff !important;
-      border: 1px solid #3b82f6 !important;
+      border: none !important;
       font-weight: 700 !important;
+      padding: 8px 18px !important;
+      border-radius: 10px !important;
+      font-size: 0.85rem !important;
+      box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25) !important;
+      text-decoration: none !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      transition: all 0.2s ease !important;
     }
-    .btn-ws-home-btn:hover {
-      background: #1d4ed8 !important;
+    .btn-ws-backhome:hover {
+      transform: translateY(-1px) !important;
+      box-shadow: 0 6px 18px rgba(13, 148, 136, 0.35) !important;
     }
     .btn-ws-logout {
-      background: rgba(239, 68, 68, 0.1);
-      border: 1px solid rgba(239, 68, 68, 0.4);
-      color: #fca5a5;
+      background: #fff1f2 !important;
+      border: 1.5px solid #fecdd3 !important;
+      color: #e11d48 !important;
     }
     .btn-ws-logout:hover {
-      background: #dc2626;
-      color: #fff;
-      border-color: #dc2626;
+      background: #ffe4e6 !important;
+      color: #be123c !important;
+      border-color: #fda4af !important;
     }
     #workspaceStatus {
-      max-width: 1200px;
+      max-width: 1240px;
       margin: 10px auto;
       padding: 0 24px;
       font-size: 0.85rem;
       color: #64748b;
     }
-    .btn-ws-backhome {
-      background: #2563eb !important;
-      color: #ffffff !important;
-      border: 1px solid #3b82f6 !important;
-      font-weight: 700 !important;
-      padding: 7px 16px !important;
-      border-radius: 8px !important;
-      font-size: 0.85rem !important;
-      text-decoration: none !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      gap: 7px !important;
-      box-shadow: 0 2px 8px rgba(37, 99, 235, 0.35) !important;
-      transition: all 0.2s ease !important;
-    }
-    .btn-ws-backhome:hover {
-      background: #1d4ed8 !important;
-      transform: translateY(-1px) !important;
-      box-shadow: 0 4px 12px rgba(37, 99, 235, 0.45) !important;
-    }
   </style>
 </head>
 <body class="workspace-page-body">
-  <!-- Thanh công cụ chuyên môn duy nhất, liền mạch không bị tách đoạn -->
+  <!-- Thanh công cụ chuyên môn duy nhất, chuẩn định dạng y tế EduTrace AI -->
   <header class="workspace-top-bar" id="roleIndicatorBar">
     <div class="container role-indicator-inner" style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 14px; width: 100%; max-width: 1240px; margin: 0 auto; padding: 0;">
       <!-- Khối trái: Logo thương hiệu + Phân cách + Badge vai trò & Tiêu đề -->
       <div style="display: flex; align-items: center; gap: 14px; flex-wrap: wrap;">
-        <span class="workspace-brand" style="cursor: default; display: inline-flex; align-items: center; gap: 8px;">
-          <span style="font-size: 1.35rem;">🏥</span>
-          <strong style="color: #ffffff; font-size: 1.15rem; font-weight: 800; letter-spacing: -0.01em;">EduTrace AI</strong>
-          <span class="workspace-brand-badge" style="display: none;">Portal</span>
-        </span>
-        <span style="display: inline-block; width: 1px; height: 22px; background: rgba(255, 255, 255, 0.2);"></span>
+        <a href="index.html" class="workspace-brand" style="text-decoration: none; display: inline-flex; align-items: center; gap: 10px;">
+          <img src="images/edutrace-logo-official.jpg" alt="EduTrace AI" style="width: 44px; height: 44px; border-radius: 10px; object-fit: cover; box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2); border: 1.5px solid rgba(13, 148, 136, 0.15);">
+          <div>
+            <div style="font-size: 1.22rem; font-weight: 800; color: #0f2942; letter-spacing: -0.02em; line-height: 1.1;">EduTrace <span style="color: #0d9488;">AI</span></div>
+            <div style="font-size: 0.68rem; color: #0d9488; font-weight: 700; letter-spacing: 0.03em; text-transform: uppercase;">CỔNG QUẢN LÝ CHUYÊN MÔN</div>
+          </div>
+        </a>
+        <span style="display: inline-block; width: 1px; height: 26px; background: rgba(13, 148, 136, 0.2);"></span>
         <div class="role-indicator-info" style="display: flex; align-items: center; gap: 8px;">
           <span class="role-badge-pill doctor" id="roleBadgePill">🩺 Bác Sĩ / Chuyên Viên</span>
-          <span class="role-indicator-title" id="roleIndicatorTitle" style="font-size: 0.86rem; color: #cbd5e1; font-weight: 500;">
+          <span class="role-indicator-title" id="roleIndicatorTitle" style="font-size: 0.88rem; color: #475569; font-weight: 600;">
             Không gian làm việc chuyên môn
           </span>
         </div>
       </div>
 
-      <!-- Khối phải: Lời chào + Link Admin + Nút Đăng Xuất -->
+      <!-- Khối phải: Về Trang Chủ + Lời chào + Link Admin + Nút Đăng Xuất -->
       <div class="workspace-actions">
-        <span id="workspaceUserGreeting" style="font-size: 0.82rem; color: #94a3b8; margin-right: 6px;"></span>
+        <a href="index.html" class="btn-ws-nav btn-ws-backhome">🏠 Về Trang Chủ</a>
+        <span id="workspaceUserGreeting" style="font-size: 0.86rem; color: #475569; font-weight: 600; margin-right: 6px;"></span>
         <a href="admin.html" class="btn-ws-nav" id="workspaceAdminLink" style="display: none;">⚙️ Trang Quản Trị</a>
         <button type="button" id="workspaceLogout" class="btn-ws-nav btn-ws-logout">Đăng Xuất</button>
       </div>
@@ -1304,12 +1291,24 @@
 
         <!-- Mandatory Disclaimer -->
         <div class="ai-mandatory-disclaimer-badge">
-          ⚠️ chat box Ai chỉ là công cụ hỗ trợ và có thể mắc sai sót
+          ⚠️ Kết quả chỉ là sàng lọc hỗ trợ, không thay thế chẩn đoán của bác sĩ.
         </div>
 
-        <button type="button" class="btn-submit-clinical-test" id="btnSubmitClinicalTest">
-          <span>📤 Gửi Kết Quả Cho Bác Sĩ &amp; Phòng Khám Tiếp Nhận Ngay</span>
-        </button>
+        <!-- Age-based routing hint -->
+        <div id="testAgeRoutingHint" style="font-size:0.76rem;color:#6366f1;background:#eef2ff;border-radius:8px;padding:7px 12px;margin-bottom:10px;display:none;">
+          💡 <span id="testAgeRoutingText"></span>
+        </div>
+
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <button type="button" class="btn-submit-clinical-test" id="btnSubmitClinicalTest" style="flex:1;">
+            <span>📤 Gửi Kết Quả Cho Bác Sĩ &amp; Phòng Khám Tiếp Nhận Ngay</span>
+          </button>
+          <button type="button" class="btn-submit-clinical-test" id="btnDoBothTests"
+            style="flex:0 0 auto;background:linear-gradient(135deg,#8b5cf6,#ea580c);font-size:0.84rem;"
+            onclick="window.openClinicalTestModal('both')">
+            🔁 Làm Cả 2 Bài Test
+          </button>
+        </div>
       </div>
 
       <!-- VIEW 2: KẾT QUẢ SÀNG LỌC & ĐIỀU HƯỚNG BÁC SĨ PHẢN HỒI SỚM NHẤT -->

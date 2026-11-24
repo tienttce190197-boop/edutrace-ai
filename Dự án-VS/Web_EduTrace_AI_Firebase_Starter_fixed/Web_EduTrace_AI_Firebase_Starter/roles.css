@@ -1,18 +1,22 @@
 /* ==========================================================================
    EDUTRACE AI - ROLE-SPECIFIC WORKSPACE STYLES
-   Tailored interfaces for Admin, Doctor, and Clinic/Center
+   Tailored interfaces for Admin, Doctor, Clinic/Center, and Parent
+   Formatted to seamlessly match the Pristine Medical Clinical theme of Trang Chủ
    ========================================================================== */
 
-/* 1. TOP ROLE STATUS & DEMO SWITCHER BAR */
+/* 1. TOP ROLE STATUS & DEMO SWITCHER BAR (MATCHING SITE NAVBAR) */
 .role-indicator-bar {
-  background: linear-gradient(90deg, #0f172a 0%, #1e293b 100%);
-  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.98);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  color: #0f2942;
   padding: 10px 0;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+  border-bottom: 1px solid rgba(13, 148, 136, 0.15);
   font-size: 0.85rem;
   position: relative;
   z-index: 95;
-  box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+  box-shadow: 0 4px 20px rgba(13, 148, 136, 0.05);
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 }
 
 .role-indicator-inner {
@@ -33,45 +37,52 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 12px;
+  padding: 5px 14px;
   border-radius: 9999px;
-  font-weight: 700;
+  font-weight: 800;
   font-size: 0.78rem;
   letter-spacing: 0.02em;
   text-transform: uppercase;
 }
 
 .role-badge-pill.doctor {
-  background: rgba(16, 185, 129, 0.18);
-  color: #34d399;
-  border: 1px solid rgba(52, 211, 153, 0.35);
+  background: #e6f7f3;
+  color: #0d9488;
+  border: 1.5px solid rgba(13, 148, 136, 0.3);
 }
 
-.role-badge-pill.center {
-  background: rgba(14, 165, 233, 0.18);
-  color: #38bdf8;
-  border: 1px solid rgba(56, 189, 248, 0.35);
+.role-badge-pill.center,
+.role-badge-pill.clinic {
+  background: #e0f2fe;
+  color: #0284c7;
+  border: 1.5px solid rgba(2, 132, 199, 0.3);
 }
 
 .role-badge-pill.admin {
-  background: rgba(244, 63, 94, 0.18);
-  color: #fb7185;
-  border: 1px solid rgba(251, 113, 133, 0.35);
+  background: #ffe4e6;
+  color: #e11d48;
+  border: 1.5px solid rgba(225, 29, 72, 0.3);
 }
 
 .role-badge-pill.parent {
-  background: rgba(245, 158, 11, 0.18);
-  color: #fbbf24;
-  border: 1px solid rgba(251, 191, 36, 0.35);
+  background: #fef3c7;
+  color: #b45309;
+  border: 1.5px solid rgba(245, 158, 11, 0.3);
+}
+
+.role-badge-pill.investor {
+  background: #f1f5f9;
+  color: #0f2942;
+  border: 1.5px solid rgba(15, 41, 66, 0.25);
 }
 
 .role-indicator-title {
-  color: #cbd5e1;
+  color: #475569;
   font-weight: 500;
 }
 
 .role-indicator-title strong {
-  color: #ffffff;
+  color: #0f2942;
 }
 
 .role-switcher-actions {
@@ -82,13 +93,13 @@
 }
 
 .btn-role-action {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.18);
-  color: #e2e8f0;
-  padding: 5px 12px;
-  border-radius: 8px;
-  font-size: 0.78rem;
-  font-weight: 600;
+  background: #f0fdfa;
+  border: 1.5px solid #d9ebe7;
+  color: #0f766e;
+  padding: 6px 14px;
+  border-radius: 10px;
+  font-size: 0.8rem;
+  font-weight: 700;
   cursor: pointer;
   display: inline-flex;
   align-items: center;
@@ -97,48 +108,50 @@
 }
 
 .btn-role-action:hover {
-  background: rgba(255, 255, 255, 0.16);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.35);
+  background: #e6f7f3;
+  color: #0d9488;
+  border-color: #0d9488;
 }
 
 .btn-role-action.active-preview {
-  background: #f59e0b;
-  color: #0f172a;
-  border-color: #f59e0b;
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  color: #ffffff;
+  border: none;
   font-weight: 700;
+  box-shadow: 0 4px 12px rgba(13, 148, 136, 0.25);
 }
 
 .role-quick-chips {
   display: flex;
   align-items: center;
   gap: 6px;
-  background: rgba(0, 0, 0, 0.3);
+  background: #f1f5f9;
   padding: 3px 6px;
-  border-radius: 8px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  border: 1px solid #e2e8f0;
 }
 
 .role-chip-btn {
   background: transparent;
   border: none;
-  color: #94a3b8;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 4px 8px;
-  border-radius: 6px;
+  color: #64748b;
+  font-size: 0.76rem;
+  font-weight: 700;
+  padding: 5px 10px;
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
 }
 
 .role-chip-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.1);
+  color: #0d9488;
+  background: #ffffff;
 }
 
 .role-chip-btn.active {
-  background: #2563eb;
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
   color: #ffffff;
+  box-shadow: 0 2px 8px rgba(13, 148, 136, 0.2);
 }
 
 /* PARENT PREVIEW BANNER */
@@ -172,18 +185,19 @@
 
 /* 2. ROLE WORKSPACES WRAPPER */
 .role-workspace {
-  background: #f8fafc;
+  background: linear-gradient(180deg, #f0fdfa 0%, #f8fafc 180px, #f8fafc 100%);
   min-height: calc(100vh - 120px);
-  padding: 28px 0 60px;
+  padding: 32px 0 60px;
+  font-family: var(--font-sans, 'Plus Jakarta Sans', system-ui, sans-serif);
 }
 
 .role-workspace-header {
-  background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  padding: 24px 28px;
+  background: linear-gradient(120deg, #ffffff 40%, #f0fdfa 100%);
+  border: 1px solid #d9ebe7;
+  border-radius: 22px;
+  padding: 26px 30px;
   margin-bottom: 24px;
-  box-shadow: 0 4px 15px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 8px 24px rgba(25, 74, 66, 0.05);
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -198,43 +212,48 @@
 }
 
 .role-profile-avatar {
-  width: 58px;
-  height: 58px;
-  border-radius: 16px;
+  width: 64px;
+  height: 64px;
+  border-radius: 18px;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.5rem;
+  font-size: 1.65rem;
   font-weight: 800;
   color: #ffffff;
-  box-shadow: 0 6px 16px rgba(0, 0, 0, 0.12);
+  box-shadow: 0 8px 20px rgba(13, 148, 136, 0.2);
   flex-shrink: 0;
 }
 
 .role-profile-avatar.doctor {
-  background: linear-gradient(135deg, #059669 0%, #10b981 100%);
+  background: linear-gradient(135deg, #0d9488 0%, #10b981 100%);
 }
 
 .role-profile-avatar.clinic {
-  background: linear-gradient(135deg, #0284c7 0%, #06b6d4 100%);
+  background: linear-gradient(135deg, #0284c7 0%, #0d9488 100%);
 }
 
 .role-profile-avatar.admin {
   background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
 }
 
+.role-profile-avatar.investor {
+  background: linear-gradient(135deg, #0f2942 0%, #1e40af 100%);
+}
+
 .role-profile-text h2 {
-  font-size: 1.35rem;
+  font-size: 1.4rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0f2942;
   margin: 0 0 4px;
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  letter-spacing: -0.02em;
 }
 
 .role-profile-text p {
-  font-size: 0.85rem;
+  font-size: 0.9rem;
   color: #64748b;
   margin: 0;
 }
@@ -282,54 +301,56 @@
 
 .role-stat-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 16px;
-  padding: 18px 20px;
+  border: 1px solid #d9ebe7;
+  border-radius: 20px;
+  padding: 22px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 8px 24px rgba(25, 74, 66, 0.04);
   transition: transform 0.2s ease, box-shadow 0.2s ease;
 }
 
 .role-stat-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(15, 23, 42, 0.06);
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(13, 148, 136, 0.1);
+  border-color: #bbf0e4;
 }
 
 .role-stat-info span {
-  font-size: 0.76rem;
+  font-size: 0.8rem;
   font-weight: 700;
-  color: #64748b;
+  color: #0d9488;
   text-transform: uppercase;
   letter-spacing: 0.03em;
 }
 
 .role-stat-info h3 {
-  font-size: 1.6rem;
+  font-size: 1.85rem;
   font-weight: 800;
-  color: #0f172a;
-  margin: 4px 0 2px;
+  color: #0f2942;
+  margin: 6px 0 4px;
+  letter-spacing: -0.02em;
 }
 
 .role-stat-info p {
-  font-size: 0.75rem;
-  color: #94a3b8;
+  font-size: 0.82rem;
+  color: #64748b;
   margin: 0;
 }
 
 .role-stat-icon {
-  width: 46px;
-  height: 46px;
-  border-radius: 12px;
+  width: 50px;
+  height: 50px;
+  border-radius: 14px;
   display: flex;
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
 }
 
-.role-stat-icon.emerald { background: #ecfdf5; color: #059669; }
-.role-stat-icon.blue { background: #eff6ff; color: #2563eb; }
+.role-stat-icon.emerald { background: #e6f7f3; color: #0d9488; }
+.role-stat-icon.blue { background: #eff6ff; color: #0284c7; }
 .role-stat-icon.purple { background: #faf5ff; color: #9333ea; }
 .role-stat-icon.amber { background: #fffbeb; color: #d97706; }
 .role-stat-icon.rose { background: #fff1f2; color: #e11d48; }
@@ -340,20 +361,20 @@
   align-items: center;
   gap: 8px;
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 14px;
+  border: 1px solid #d9ebe7;
+  border-radius: 16px;
   padding: 6px;
   margin-bottom: 24px;
   overflow-x: auto;
-  box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+  box-shadow: 0 4px 16px rgba(13, 148, 136, 0.04);
 }
 
 .role-tab-btn {
   background: transparent;
   border: none;
   padding: 10px 18px;
-  border-radius: 10px;
-  font-size: 0.85rem;
+  border-radius: 12px;
+  font-size: 0.86rem;
   font-weight: 600;
   color: #475569;
   cursor: pointer;
@@ -365,39 +386,33 @@
 }
 
 .role-tab-btn:hover {
-  background: #f1f5f9;
-  color: #0f172a;
+  background: #f0fdfa;
+  color: #0d9488;
 }
 
-.role-tab-btn.active {
-  background: #0f172a;
+.role-tab-btn.active,
+.role-tab-btn.active.doctor,
+.role-tab-btn.active.clinic {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
   color: #ffffff;
   font-weight: 700;
-  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.15);
-}
-
-.role-tab-btn.active.doctor {
-  background: #059669;
-  box-shadow: 0 4px 12px rgba(5, 150, 105, 0.25);
-}
-
-.role-tab-btn.active.clinic {
-  background: #0284c7;
-  box-shadow: 0 4px 12px rgba(2, 132, 199, 0.25);
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25);
 }
 
 .role-tab-btn.active.admin {
-  background: #e11d48;
-  box-shadow: 0 4px 12px rgba(225, 29, 72, 0.25);
+  background: linear-gradient(135deg, #e11d48 0%, #f43f5e 100%);
+  color: #ffffff;
+  font-weight: 700;
+  box-shadow: 0 4px 14px rgba(225, 29, 72, 0.25);
 }
 
 /* 4. CONTENT CARDS & TABLES */
 .role-card {
   background: #ffffff;
-  border: 1px solid #e2e8f0;
-  border-radius: 18px;
-  padding: 24px;
-  box-shadow: 0 4px 16px rgba(15, 23, 42, 0.03);
+  border: 1px solid #d9ebe7;
+  border-radius: 20px;
+  padding: 26px;
+  box-shadow: 0 8px 24px rgba(25, 74, 66, 0.05);
   margin-bottom: 24px;
 }
 
@@ -409,13 +424,13 @@
   gap: 14px;
   margin-bottom: 20px;
   padding-bottom: 16px;
-  border-bottom: 1px solid #f1f5f9;
+  border-bottom: 1px solid #eef6f4;
 }
 
 .role-card-header h3 {
-  font-size: 1.15rem;
+  font-size: 1.2rem;
   font-weight: 800;
-  color: #0f172a;
+  color: #0f2942;
   margin: 0;
   display: flex;
   align-items: center;
@@ -487,23 +502,23 @@
 }
 
 .role-table th {
-  background: #f8fafc;
-  color: #64748b;
+  background: #f0fdfa;
+  color: #0f766e;
   font-weight: 700;
-  padding: 12px 14px;
-  border-bottom: 1px solid #e2e8f0;
+  padding: 14px 16px;
+  border-bottom: 2px solid #d9ebe7;
   white-space: nowrap;
 }
 
 .role-table td {
-  padding: 14px;
+  padding: 14px 16px;
   border-bottom: 1px solid #f1f5f9;
-  color: #1e293b;
+  color: #334155;
   vertical-align: middle;
 }
 
 .role-table tr:hover td {
-  background: #fafafa;
+  background: #f8fafc;
 }
 
 /* BADGES */
@@ -537,6 +552,45 @@
 .status-chip.contacted { background: #e0f2fe; color: #0369a1; }
 .status-chip.confirmed { background: #dcfce7; color: #15803d; }
 .status-chip.completed { background: #f1f5f9; color: #475569; }
+
+/* GLOBAL MEDICAL BUTTONS FOR ROLE WORKSPACES (MATCHING HOME PAGE) */
+.role-workspace .btn-primary,
+.role-workspace button.btn-primary,
+.btn-doc-primary {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%) !important;
+  color: #ffffff !important;
+  border: none !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25) !important;
+  transition: all 0.2s ease !important;
+  cursor: pointer;
+}
+
+.role-workspace .btn-primary:hover,
+.role-workspace button.btn-primary:hover,
+.btn-doc-primary:hover {
+  transform: translateY(-1px) !important;
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.35) !important;
+}
+
+.role-workspace .btn-outline-light,
+.role-workspace .btn-outline {
+  background: #f0fdfa !important;
+  border: 1.5px solid #d9ebe7 !important;
+  color: #0f766e !important;
+  border-radius: 12px !important;
+  font-weight: 700 !important;
+  cursor: pointer;
+  transition: all 0.2s ease !important;
+}
+
+.role-workspace .btn-outline-light:hover,
+.role-workspace .btn-outline:hover {
+  background: #e6f7f3 !important;
+  border-color: #0d9488 !important;
+  color: #0d9488 !important;
+}
 
 /* 5. CLINICAL TOOL: M-CHAT-R/F INTERACTIVE SCREENER */
 .mchat-container {

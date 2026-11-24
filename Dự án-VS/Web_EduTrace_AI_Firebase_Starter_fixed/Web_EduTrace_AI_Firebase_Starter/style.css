@@ -8033,48 +8033,214 @@ body.nav-menu-locked {
 #home .hero-actions .btn { min-height: 52px; }
 #home .hero-stat-pill { border-radius: 16px; }
 #home .hero-doctor-img { border-radius: 28px; }
-#roleWorkspace.role-workspace:has(#parentWorkspace:not([hidden])) { min-height: 0; padding: clamp(28px, 4vw, 52px) 24px; background: #f2f8f7; }
-#roleWorkspace:has(#parentWorkspace:not([hidden])) .role-workspace-heading {
+
+/* Đồng bộ giao diện tất cả các Role (Phụ huynh, Bác sĩ, Trung tâm, Nhà đầu tư) theo định dạng Trang Chủ */
+#roleWorkspace.role-workspace {
+  min-height: 0;
+  padding: clamp(28px, 4vw, 52px) 24px;
+  background: #f2f8f7;
+}
+#roleWorkspace .role-workspace-heading {
   padding: clamp(24px, 3vw, 36px);
-  border-color: #d9ebe7;
+  border: 1px solid #d9ebe7;
   background: linear-gradient(120deg, #fff 45%, #eaf7f3);
   border-radius: 22px;
+  box-shadow: 0 8px 24px rgba(25, 74, 66, 0.05);
 }
-#roleWorkspace:has(#parentWorkspace:not([hidden])) .role-workspace-heading h2 { letter-spacing: -.03em; }
-#parentWorkspace { gap: 16px; margin-top: 16px; }
-#parentWorkspace .role-workspace-card {
+#roleWorkspace .role-workspace-heading h2 {
+  letter-spacing: -.03em;
+  color: #0f2942;
+  font-weight: 800;
+}
+#parentWorkspace, #doctorWorkspace, #investorWorkspace {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 18px;
+  margin-top: 18px;
+}
+#parentWorkspace .role-workspace-card,
+#doctorWorkspace .role-workspace-card,
+#investorWorkspace .role-workspace-card,
+.role-workspace-card {
   min-height: 215px;
   padding: 26px;
-  border-color: #dcebe8;
+  border: 1px solid #dcebe8;
   border-radius: 20px;
+  background: #ffffff;
   box-shadow: 0 8px 24px rgba(25, 74, 66, .05);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-decoration: none;
 }
-#parentWorkspace .role-workspace-card strong { font-size: 1.05rem; }
-#parentWorkspace .role-workspace-card > span:not(.role-card-icon):not(.role-card-link) { font-size: .9rem; line-height: 1.65; }
-#parentWorkspace .role-card-icon { width: 48px; height: 48px; border-radius: 15px; }
-#parentReferralPanel {
-  margin-top: 20px;
-  padding: clamp(22px, 3vw, 36px);
+#parentWorkspace .role-workspace-card:hover,
+#doctorWorkspace .role-workspace-card:hover,
+#investorWorkspace .role-workspace-card:hover,
+.role-workspace-card:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 12px 30px rgba(13, 148, 136, 0.12);
+  border-color: #bbf0e4;
+}
+#parentWorkspace .role-workspace-card strong,
+#doctorWorkspace .role-workspace-card strong,
+#investorWorkspace .role-workspace-card strong,
+.role-workspace-card strong {
+  font-size: 1.05rem;
+  color: #0f2942;
+  font-weight: 700;
+  margin: 14px 0 6px;
+}
+#parentWorkspace .role-workspace-card > span:not(.role-card-icon):not(.role-card-link),
+#doctorWorkspace .role-workspace-card > span:not(.role-card-icon):not(.role-card-link),
+#investorWorkspace .role-workspace-card > span:not(.role-card-icon):not(.role-card-link),
+.role-workspace-card > span:not(.role-card-icon):not(.role-card-link) {
+  font-size: .9rem;
+  line-height: 1.65;
+  color: #475569;
+}
+#parentWorkspace .role-card-icon,
+#doctorWorkspace .role-card-icon,
+#investorWorkspace .role-card-icon,
+.role-card-icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 15px;
+  background: #e7f5f3;
+  color: #087d72;
+  display: grid;
+  place-items: center;
+  font-size: 22px;
+}
+.role-card-link {
+  margin-top: auto;
+  padding-top: 16px;
+  color: #0d9488;
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+#parentReferralPanel,
+#clinicalPanel,
+#centerPanel,
+#investorReportPanel,
+.clinical-panel {
+  margin-top: 24px;
+  padding: clamp(24px, 3vw, 36px);
   border: 1px solid #dcebe8;
   border-radius: 22px;
+  background: #ffffff;
   box-shadow: 0 8px 24px rgba(25, 74, 66, .05);
 }
-#parentReferralPanel h3 { font-size: clamp(1.25rem, 2vw, 1.55rem); letter-spacing: -.02em; }
-#parentReferralPanel p { max-width: 78ch; line-height: 1.7; }
-#parentReferralPanel form { gap: 18px; max-width: 850px; }
-#parentReferralPanel label { gap: 8px; color: #253d49; font-size: .92rem; }
-#parentReferralPanel .form-control { width: 100%; min-height: 46px; border-radius: 10px; }
-#parentReferralPanel textarea.form-control { min-height: 110px; }
-#parentReferralPanel label:has(input[type="checkbox"]) { display: flex; align-items: flex-start; gap: 10px; font-weight: 500; line-height: 1.55; }
-#parentReferralPanel input[type="checkbox"] { flex: 0 0 auto; margin-top: .25em; accent-color: #0d9488; }
-#parentReferralPanel .role-workspace-profile { justify-self: start; }
-#parentWorkspace a:focus-visible, #parentReferralPanel :focus-visible, #home a:focus-visible, #home button:focus-visible {
+#parentReferralPanel h3,
+#clinicalPanel h3,
+#centerPanel h3,
+#investorReportPanel h3,
+.clinical-panel h3 {
+  font-size: clamp(1.25rem, 2vw, 1.55rem);
+  letter-spacing: -.02em;
+  color: #0f2942;
+  font-weight: 800;
+  margin-bottom: 12px;
+}
+.clinical-panel h4 {
+  font-size: 1.1rem;
+  color: #0f2942;
+  margin-top: 20px;
+  margin-bottom: 10px;
+  font-weight: 700;
+}
+.clinical-panel p {
+  max-width: 78ch;
+  line-height: 1.7;
+  color: #475569;
+}
+.clinical-panel form {
+  gap: 16px;
+  max-width: 850px;
+}
+.clinical-panel label {
+  gap: 8px;
+  color: #253d49;
+  font-size: .92rem;
+  font-weight: 600;
+}
+.clinical-panel .form-control {
+  width: 100%;
+  min-height: 46px;
+  border: 1.5px solid #d9ebe7;
+  border-radius: 12px;
+  padding: 10px 14px;
+  font-family: inherit;
+  font-size: 0.92rem;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.clinical-panel .form-control:focus {
+  outline: none;
+  border-color: #0d9488;
+  box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.15);
+}
+.clinical-panel textarea.form-control {
+  min-height: 110px;
+}
+.clinical-panel label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.clinical-panel input[type="checkbox"] {
+  flex: 0 0 auto;
+  margin-top: .25em;
+  accent-color: #0d9488;
+}
+.clinical-panel button[type="submit"],
+.clinical-panel .role-workspace-profile,
+.role-workspace-profile {
+  background: linear-gradient(135deg, #0d9488 0%, #0284c7 100%);
+  color: #ffffff;
+  border: none;
+  border-radius: 12px;
+  padding: 12px 22px;
+  font-weight: 700;
+  font-size: 0.92rem;
+  cursor: pointer;
+  box-shadow: 0 4px 14px rgba(13, 148, 136, 0.25);
+  transition: transform 0.15s, box-shadow 0.15s;
+}
+.clinical-panel button[type="submit"]:hover,
+.clinical-panel .role-workspace-profile:hover,
+.role-workspace-profile:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 6px 18px rgba(13, 148, 136, 0.35);
+}
+.clinical-panel button[type="button"]:not(.role-workspace-profile) {
+  background: #f0fdfa;
+  border: 1.5px solid #d9ebe7;
+  color: #0f766e;
+  border-radius: 12px;
+  padding: 10px 18px;
+  font-weight: 700;
+  font-size: 0.9rem;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.clinical-panel button[type="button"]:not(.role-workspace-profile):hover {
+  background: #e6f7f3;
+  border-color: #0d9488;
+}
+#parentWorkspace a:focus-visible,
+#doctorWorkspace a:focus-visible,
+#investorWorkspace a:focus-visible,
+.clinical-panel :focus-visible,
+#home a:focus-visible,
+#home button:focus-visible {
   outline: 3px solid #167d75;
   outline-offset: 3px;
 }
 @media (max-width: 720px) {
-  #roleWorkspace.role-workspace:has(#parentWorkspace:not([hidden])) { padding: 24px 16px; }
-  #parentWorkspace .role-workspace-card { min-height: 0; padding: 22px; }
+  #roleWorkspace.role-workspace { padding: 24px 16px; }
+  .role-workspace-card { min-height: 0; padding: 22px; }
   #home .hero-title { font-size: clamp(2rem, 8vw, 2.75rem); }
   #home .hero-actions .btn { width: 100%; justify-content: center; text-align: center; }
 }
